@@ -30,7 +30,7 @@ interface Invoice {
 
     total_amount_words?: string;
 
-    authorized_by?: string;
+    authorized_name?: string;
     authorized_department?: string;
 }
 
@@ -1401,7 +1401,7 @@ export default function Print({
 
                     <div className="authorized-name">
 
-                        {invoice.authorized_by ??
+                        {invoice.authorized_name ??
                             "Aye Aye Thin"}
 
                     </div>
