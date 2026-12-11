@@ -60,7 +60,7 @@ class InvoiceController extends Controller
         // Invoice
         // -------------------------------------------------
 
-        $$invoiceData = DB::table('invoices')
+        $invoiceData = DB::table('invoices')
             ->leftJoin('users', 'invoices.approved_by', '=', 'users.id')
             ->where('invoices.id', $invoice)
             ->select([
