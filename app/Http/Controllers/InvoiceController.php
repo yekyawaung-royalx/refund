@@ -197,13 +197,28 @@ class InvoiceController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            $invoiceCount = Invoice::whereBetween('created_at', [
-                now()->startOfMonth(),
-                now()->endOfMonth(),
-            ])->count();
+            $sequence = DB::table('invoice_sequences')
+                ->where('sequence_year', 0)
+                ->where('sequence_month', 0)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$sequence) {
+                throw new \RuntimeException(
+                    'Invoice sequence has not been initialized.'
+                );
+            }
+
+            $nextNumber = $sequence->last_number + 1;
+
+            DB::table('invoice_sequences')
+                ->where('id', $sequence->id)
+                ->update([
+                    'last_number' => $nextNumber,
+                ]);
 
             $invoiceNo = str_pad(
-                $invoiceCount + 1,
+                (string) $nextNumber,
                 6,
                 '0',
                 STR_PAD_LEFT
