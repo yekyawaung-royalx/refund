@@ -6,7 +6,7 @@ import { NavBlog } from '@/components/nav-blog';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link, usePage } from "@inertiajs/react";
-import { ActivityIcon, AlarmCheckIcon, BookOpen, CalendarCheck, Database, FileInput, FileInputIcon, FilesIcon, FileUser, FolderInput, HammerIcon, LayoutGrid, MonitorIcon, PieChartIcon, ReceiptText, ScanSearchIcon, UploadIcon, UserCircle } from 'lucide-react';
+import { ActivityIcon, AlarmCheckIcon, BookOpen, CalendarCheck, Copy, Database, FileInput, FileInputIcon, FilesIcon, FileUser, FolderInput, HammerIcon, LayoutGrid, MonitorIcon, PieChartIcon, ReceiptText, ScanSearchIcon, UploadIcon, UserCircle } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -105,6 +105,12 @@ const refundNavItems: NavItem[] = [
         href: '/refunds/invoices',
         permission: "uploaded-data",
         icon: ReceiptText,
+    },
+    {
+        title: 'Invoice Copies',
+        href: '/refunds/invoice-copies',
+        permission: "uploaded-data",
+        icon: Copy,
     },
     
 ];

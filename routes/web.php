@@ -172,7 +172,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/customers',[InvoiceController::class, 'search_customer']);  
     Route::post('/generated-invoice',[InvoiceController::class, 'generated_invoice']);
     Route::get('/refunds/invoices/{invoice}/print',[InvoiceController::class, 'print'])->name('refunds.invoices.print');
+    Route::get('/refunds/invoices/{invoice}/copy',[InvoiceController::class, 'copy'])->name('refunds.invoices.copy');
     Route::get('/invoices/customer-summary',[InvoiceController::class, 'customerSummary'])->name('invoices.customer-summary');
+    Route::post('/save-copy-invoice', [InvoiceController::class,'save_copy']);
+    Route::get('/refunds/invoice-copies', [InvoiceController::class, 'invoice_copies'])->name('invoice-copies');
+    Route::get('/refunds/invoice-copies/{invoice}', [InvoiceController::class, 'view_copy'])->name('invoice-copies.view');
+    Route::get('/refunds/invoice-copies/{invoice}/print',[InvoiceController::class, 'copy_print'])->name('refunds.invoice-copies.print');
 
     Route::get('/notes', [NoteController::class, 'notes']);
     Route::get('/notes/laravel-queue', [NoteController::class, 'laravel_queue']);

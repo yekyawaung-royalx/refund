@@ -5,6 +5,7 @@ use Inertia\Inertia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Invoice;
+use App\Models\InvoiceCopy;
 use Illuminate\Validation\ValidationException;
 use App\Jobs\GenerateInvoiceJournalJob;
 use Auth;
@@ -93,6 +94,223 @@ class InvoiceController extends Controller
             'waybills' => $waybills,
         ]);
     }
+
+    public function copy_print($invoice)
+    {
+        // -------------------------------------------------
+        // Invoice
+        // -------------------------------------------------
+
+        $invoiceData = DB::table('invoice_copies')
+            ->leftJoin('users', 'invoice_copies.approved_by', '=', 'users.id')
+            ->where('invoice_copies.id', $invoice)
+            ->select([
+                'invoice_copies.*',
+                'users.name as authorized_name',
+            ])
+            ->first();
+
+        if (!$invoiceData) {
+            abort(404, 'Invoice not found.');
+        }
+
+        // -------------------------------------------------
+        // Waybills
+        // -------------------------------------------------
+
+        $waybills = DB::table('invoice_waybills')
+            ->where('invoice_id', $invoice)
+            ->get();
+
+        // -------------------------------------------------
+        // Print View
+        // -------------------------------------------------
+        // echo "<pre>";
+        // print_r($waybills);
+        // echo "</pre>";
+        // exit;
+        return Inertia::render('invoices/Print', [
+            'invoice' => $invoiceData,
+            'waybills' => $waybills,
+        ]);
+    }
+
+    public function copy($invoice)
+    {
+        // -------------------------------------------------
+        // Invoice
+        // -------------------------------------------------
+
+        $invoiceData = DB::table('invoices')
+            ->leftJoin('users', 'invoices.approved_by', '=', 'users.id')
+            ->where('invoices.id', $invoice)
+            ->select([
+                'invoices.*',
+                'users.name as authorized_name',
+            ])
+            ->first();
+
+        $count = DB::table('invoice_copies')
+            ->where('invoice_copies.id', $invoice)
+            ->count();
+
+        if (!$invoiceData) {
+            abort(404, 'Invoice not found.');
+        }
+
+        // -------------------------------------------------
+        // Waybills
+        // -------------------------------------------------
+
+        $waybills = DB::table('invoice_waybills')
+            ->where('invoice_id', $invoice)
+            ->get();
+
+        // -------------------------------------------------
+        // Print View
+        // -------------------------------------------------
+        // echo "<pre>";
+        // print_r($waybills);
+        // echo "</pre>";
+        // exit;
+        
+        return Inertia::render('invoices/Copy', [
+            'invoice' => $invoiceData,
+            'count'  => $count,
+            'waybills' => $waybills,
+        ]);
+    }
+
+    public function save_copy(Request $request)
+{
+    $validated = $request->validate([
+        'source_invoice_id' => [
+            'required',
+            'integer',
+            'exists:invoices,id',
+        ],
+
+        'copy_id' => [
+            'nullable',
+            'integer',
+            'exists:invoice_copies,id',
+        ],
+
+
+        'invoice' => [
+            'required',
+            'array',
+        ],
+
+        'invoice.invoice_no' => ['required', 'string', 'max:50'],
+        'invoice.invoice_date' => ['required', 'date'],
+        'invoice.due_date' => ['nullable', 'date'],
+
+        'invoice.customer_ref_no' => ['required', 'string', 'max:100'],
+        'invoice.contact_no' => ['nullable', 'string', 'max:20'],
+        'invoice.ref_no' => ['nullable', 'string', 'max:100'],
+
+        'invoice.date_from' => ['nullable', 'date'],
+        'invoice.date_to' => ['nullable', 'date'],
+        'invoice.payment_term' => ['nullable', 'string', 'max:50'],
+
+        'invoice.description' => ['nullable', 'string'],
+        'invoice.attention' => ['nullable', 'string', 'max:255'],
+
+        'invoice.express_amount' => ['nullable', 'numeric', 'min:0'],
+        'invoice.untaxed_amount' => ['nullable', 'numeric', 'min:0'],
+        'invoice.tax_amount' => ['nullable', 'numeric', 'min:0'],
+        'invoice.tax' => ['nullable', 'numeric', 'min:0'],
+
+        'invoice.currency' => ['required', 'string', 'max:10'],
+
+        'invoice.total_amount' => ['nullable', 'numeric', 'min:0'],
+        'invoice.total_amount_words' => ['nullable', 'string'],
+
+        'invoice.waybill_details' => ['nullable', 'boolean'],
+        'invoice.file_name' => ['nullable', 'string', 'max:50'],
+    ]);
+
+    $userId = auth()->id();
+
+    $copy = DB::transaction(function () use (
+        $validated,
+        $userId
+    ) {
+        $sourceInvoice = Invoice::findOrFail(
+            $validated['source_invoice_id']
+        );
+
+        $copyData = collect($validated['invoice'])
+            ->only([
+                'invoice_no',
+                'invoice_date',
+                'due_date',
+                'customer_ref_no',
+                'contact_no',
+                'ref_no',
+                'date_from',
+                'date_to',
+                'payment_term',
+                'description',
+                'attention',
+                'express_amount',
+                'untaxed_amount',
+                'tax_amount',
+                'tax',
+                'currency',
+                'total_amount',
+                'total_amount_words',
+                'waybill_details',
+                'file_name',
+            ])
+            ->toArray();
+
+        if (!empty($validated['copy_id'])) {
+
+            $copy = InvoiceCopy::query()
+                ->where('id', $validated['copy_id'])
+                ->where('source_invoice_id', $sourceInvoice->id)
+                ->where('created_by', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$copy) {
+                throw ValidationException::withMessages([
+                    'copy_id' => 'Invoice copy not found or unauthorized.',
+                ]);
+            }
+
+            $copy->fill($copyData);
+
+            $copy->updated_by = $userId;
+
+            $copy->save();
+
+        } else {
+
+            $copy = new InvoiceCopy();
+
+            $copy->fill($copyData);
+
+            $copy->source_invoice_id = $sourceInvoice->id;
+            $copy->created_by = $userId;
+
+            $copy->save();
+        }
+
+        return $copy;
+    });
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Invoice copy saved successfully.',
+        'data' => [
+            'id' => $copy->id,
+            'invoice' => $copy->fresh()->toArray(),
+        ],
+    ]);
+}
     
 
     public function search_customer(Request $request)
@@ -384,6 +602,41 @@ class InvoiceController extends Controller
         return response()->json([
             'waybills' => (int) $summary->waybills,
             'express_income_amount' => (float) $summary->express_income_amount,
+        ]);
+    }
+
+    public function invoice_copies(){
+        $invoices = DB::table('invoice_copies')->orderBy('id','desc')->paginate(20);
+
+        //return $invoices;
+        return Inertia::render('invoices/InvoiceCopy', [
+            'invoices' => $invoices
+        ]);
+    }
+
+    public function view_copy(string $invoice)
+    {
+        // Invoice information
+        $invoiceData = DB::table('invoice_copies')
+            ->where('invoice_no', $invoice)
+            ->first();
+
+        abort_if(!$invoiceData, 404, 'Invoice not found.');
+
+        // Waybills belonging to this invoice
+        $waybills = DB::table('invoice_waybills')
+            ->where('invoice_id', $invoiceData->id)
+            ->orderBy('id')
+            ->get([
+                'id',
+                'waybill_no',
+                'created_at',
+            ]);
+
+        //return $invoiceData;
+        return Inertia::render('invoices/ViewCopy', [
+            'invoice' => $invoiceData,
+            'waybills' => $waybills,
         ]);
     }
 

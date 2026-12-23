@@ -11,6 +11,7 @@ import {
     CalendarDays,
     CheckCircle2,
     ClipboardList,
+    Copy,
     FileText,
     Hash,
     Printer,
@@ -254,6 +255,18 @@ export default function InvoiceView() {
                     </div>
 
                     <div className="flex items-center gap-2">
+                        {/* Back */}
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                        >
+                            <Link href="/refunds/invoices">
+                                <ArrowLeft className="mr-2 h-4 w-4" />
+                                Back to Invoices
+                            </Link>
+                        </Button>
+
                         {/* Print */}
                         <Button
                             className="bg-green-500 hover:bg-green-600 text-white"
@@ -267,18 +280,20 @@ export default function InvoiceView() {
                             <Printer className="mr-2 h-4 w-4" />
                             Print
                         </Button>
-
-                        {/* Back */}
                         <Button
-                            asChild
-                            variant="outline"
+                            className="bg-blue-500 hover:bg-blue-600 text-white"
                             size="sm"
+                            onClick={() =>
+                                    router.get(
+                                        route("refunds.invoices.copy", invoice.id)
+                                    )
+                                }
                         >
-                            <Link href="/refunds/invoices">
-                                <ArrowLeft className="mr-2 h-4 w-4" />
-                                Back to Invoices
-                            </Link>
+                            <Copy className="mr-2 h-4 w-4" />
+                            Copy
                         </Button>
+
+                        
                     </div>
                 </div>
 
